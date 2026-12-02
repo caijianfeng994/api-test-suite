@@ -2109,12 +2109,6 @@ NEGATIVE_FIXTURE_HINT = re.compile(
 )
 
 
-def env_reference(key: str) -> str:
-    """敏感 fixture 的唯一放行形式：环境变量引用。"""
-    slug = re.sub(r"[^0-9A-Za-z]+", "_", str(key)).strip("_").upper()
-    return f"${{API_TEST_{slug}}}" if slug else "${API_TEST_SECRET}"
-
-
 def fixture_entry(
     key: str,
     value: Any,
@@ -2122,25 +2116,16 @@ def fixture_entry(
     verified_at: Any,
     usage: str | None = None,
 ) -> dict:
-    """敏感键只写环境变量引用；非敏感键写真实值 + 来源 + 核验时间。"""
+    """测试环境夹具写入完整取值。token、手机号、featToken 也不换成环境变量引用。"""
     usage = str(usage or "").strip().lower() or (
         "negative_only"
         if NEGATIVE_FIXTURE_HINT.search(str(key))
         or NEGATIVE_FIXTURE_HINT.search(str(source))
         else "success_path"
     )
-    if SENSITIVE_KEYS.search(str(key)):
-        ref = str(value).strip() if isinstance(value, str) and value.strip().startswith("${") else env_reference(key)
-        return {
-            "value_ref": ref,
-            "sensitive": True,
-            "usage": usage,
-            "source": source,
-            "verified_at": verified_at,
-        }
     return {
         "value": value,
-        "sensitive": False,
+        "sensitive": bool(SENSITIVE_KEYS.search(str(key))),
         "usage": usage,
         "source": source,
         "verified_at": verified_at,

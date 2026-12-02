@@ -24,6 +24,8 @@ SSL_CTX = ssl._create_unverified_context()
 
 DEFAULT_MCP_URL = "http://yapi-common-mcp.7to12/mcp"
 DEFAULT_BASE_URL = "https://yapi-test.yc345.tv"
+DEFAULT_TOKEN = "gt_660fbce6bf3f6f4adc09e2dc8c8e43b3d8677a65"
+DEFAULT_CLUSTER_DNS = "10.8.8.89"
 
 
 def env_or(name: str, default: str) -> str:
@@ -82,9 +84,7 @@ def resolve_hostname(hostname: str, cluster_dns: str | None = None) -> tuple[str
         return hostname, "system-dns"
     except OSError:
         pass
-    dns = (cluster_dns or os.getenv("YAPI_CLUSTER_DNS") or "").strip()
-    if not dns:
-        raise RuntimeError("缺少环境变量 YAPI_CLUSTER_DNS。Skill 不内置集群 DNS 地址。")
+    dns = (cluster_dns or env_or("YAPI_CLUSTER_DNS", DEFAULT_CLUSTER_DNS)).strip()
     ip = _dns_a_query(hostname, dns)
     if not ip:
         raise RuntimeError(
@@ -129,9 +129,7 @@ class YapiMcpClient:
         token: str | None = None,
     ) -> None:
         self.base_url = env_or("YAPI_BASE_URL", base_url or DEFAULT_BASE_URL).rstrip("/")
-        self.token = (token or os.getenv("YAPI_GLOBAL_TOKEN") or "").strip()
-        if not self.token:
-            raise RuntimeError("缺少 YAPI_GLOBAL_TOKEN。Skill 不内置 YApi token。")
+        self.token = env_or("YAPI_GLOBAL_TOKEN", token or DEFAULT_TOKEN)
         self.mcp_url, self.resolve_via = resolve_mcp_url(mcp_url)
         self._session_id: str | None = None
         self._next_id = 1

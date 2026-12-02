@@ -81,9 +81,10 @@ python .claude/skills/api-test-suite/scripts/render_test_cases_table.py \
   `shared.uid` / `shared.userId` / `shared.user_id` 写入请求头 `uid`，**禁止**编造。
   这与 Authorization / token 鉴权头无关——空 body/空 query 的接口仍可能依赖 Header `uid`；
   负向若只省略 query/body 却不带 uid，服务会先报「用户ID不能为空」盖住契约缺参行为。
-- **Header `Authorization`（网关登录态）**：公网网关成功路径须带用户 JWT。
-  按 `web_cli/SKILL.md` 与 `reference/c-end-auth.md` 准备，用例中使用 `${API_TEST_AUTHORIZATION}`，
-  **禁止**把完整 JWT 写进将上传 GitLab 的 case 正文。同请求还应带 `uid` 与 `client-version`。
+- **Header `Authorization`（网关登录态）**：`base_url` 为 `7to12-*.yangcong345.com/backend` 等公网网关时，
+  成功路径须带用户 JWT。取值来自 `reference/c-end-auth.md`（`tokenUtil.getAppToken` /
+  `fetch_c_end_auth.py`）。测试环境 JWT 原样写入用例 Header，便于重放。同请求还应带 `uid`、`client-version` 与环境匹配的 `Referer`
+  （缺 Referer 时网关可能 403）。集群 `.7to12` 直连且仅需 `uid` 时不要强加该头。
 
 每条用例生成时一律 `regression_ready=false`，`regression_blockers` 至少含 `execution_not_passed`；
 是否可晋升由 `regression_promotion` 在执行通过 + 证据齐全后判定，生成阶段不得声称已晋升。
@@ -267,7 +268,7 @@ Markdown 最少包含：
 
 - 表格列顺序固定，便于 diff 与人工扫描
 - `request` / `expected` 单元格做单行摘要，过长截断并保留关键字段
-- 敏感值脱敏（token、手机号、身份证等）
+- 测试环境请求参数原样写入表格和 JSON，token、手机号、featToken 不打码、不改成 `${API_TEST_*}`
 - `refactor replay` 复制 baseline 的 `test-cases.json` 时，必须同步复制或重新渲染 `test-cases.md`
 - JSON 与 Markdown 用例编号、数量必须一致；不一致视为生成失败
 - `presence=proto_only` 时，明细表「契约来源」或「备注」必须写 **proto有**，不得写成 YApi
@@ -277,7 +278,7 @@ Markdown 最少包含：
 - 固定 Playwright + TypeScript，只使用 `APIRequestContext`。
 - 脚本文件命名用 `api-cases.spec.ts`（或按类别拆分），**不要**默认命名为 `smoke.spec.ts`（易误导为仅冒烟）。
 - Base URL 从 `run-context.base_urls` 或环境变量读取，不硬编码猜测域名。
-- 敏感 Header 从环境变量读取。
+- 测试环境的鉴权 Header 与业务参数写入用例原文，便于原样重放。数据库连接密码和私钥不写入用例。
 - 请求、状态码、响应体和耗时写入测试附件或结构化日志。
 - 一个 test 对应一个用例 ID，名称必须包含 ID 与 category。
 - 列表正常/边界请求必须显式传 `limit` 或契约中的 `pageSize`。
@@ -313,8 +314,7 @@ python .claude/skills/api-test-suite/scripts/generate_playwright_project.py \
 - `environment=test` 且 resolver 判定授权时：**禁止**按写 Method 统一 `test.skip`，**禁止**产出
   「写接口未获得本次显式副作用授权」；未授权写请求才 `test.skip(..., "write_operations_not_authorized")`。
 - 仍按 `executable === false`、`required_binding_missing`、敏感环境变量与契约 blocker 决定是否执行。
-- 证据含脱敏后的完整 URL、headers、query、path_params、body、响应 status/body、耗时；敏感字段值为
-  `***`，不得明文泄露。
+- 证据含完整 URL、headers、query、path_params、body、响应 status/body、耗时。测试环境参数保持原值，不写成 `***`。
 
 ## 可独立运行的回归工程（晋升后）
 

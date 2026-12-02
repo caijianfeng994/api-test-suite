@@ -18,6 +18,9 @@
 3. 与 `execution/requests/<case_id>.json` 的 `response_status` 和响应 body 对比。
 4. 状态码一致且信封字段、文案都一致：`status_match=true` 且 `format_match=true`，执行结果改为 `passed`。
 5. 任一不一致：保持 `failed`。代码写的是 400、实测是 500 时，不得把预期改成 500。
+6. 失败请求带资源 id 时，先读本轮同一 id 的其它 `execution/requests/*.json` 响应正文，再决定代码走哪条分支。`results.json` 里的 `passed` 不能当资源存在。结构化 4xx 被改记通过，只说明断言放行。
+7. 旁路响应正文是「未找到 / 不存在 / 为空」，或详情函数返回 `(nil, nil)` 时，沿着这个空值的下一处字段访问继续追。下一处没有空判断且会 panic，实测又是 `reason=UNKNOWN`、`message=unknown request error`，就记这条 panic。后面的 `errors.New(400, ...)` 和成功出参还没执行到，不能拿来否定这次 500。
+8. 多条失败共用同一个空详情入口时，写成同一个原因。不要因为某条 id 看起来像占位值，就把其余条拆成另一条路径。
 
 没有源码符号和行号的摘要不能算核对完成。`router/router.go GinHandler` 这类路由摘要无效。`validate_run.py` 在 `contract` 模式下也不跳过本门禁。
 

@@ -394,14 +394,26 @@ def _evidence_errors(case_id: str, promotion: dict, run_dir: Path) -> list[str]:
     return errors
 
 
+# 测试环境用例正文保留完整请求参数，不因键名含 token / phone 而判为泄漏。
+_CASE_VALUE_FILES = {
+    "test-cases.json",
+    "test-cases.md",
+    "regression-cases.json",
+    "regression-cases.md",
+    "regression-fixtures.json",
+    "backlog-cases.md",
+}
+
+
 def _sensitive_scan_files(run_dir: Path) -> list[Path]:
-    """列出回归产物及 GitLab 白名单内将上传的 Markdown、脚本和配置。"""
+    """列出仍需拦截连接串和脚本明文的产物。用例 JSON / Markdown 不在此列。"""
     paths = [
-        run_dir / "regression-fixtures.json",
-        run_dir / "regression-cases.json",
         run_dir / "regression-promotion.json",
-        run_dir / "test-cases.json",
-        *sorted(run_dir.glob("*.md")),
+        *sorted(
+            path
+            for path in run_dir.glob("*.md")
+            if path.name not in _CASE_VALUE_FILES
+        ),
         run_dir / "playwright.config.ts",
     ]
     tests_dir = run_dir / "tests"
@@ -503,8 +515,6 @@ def validate_regression_artifacts(run_dir: Path) -> list[str]:
 
         for path in placeholder_paths(case.get("request")):
             errors.append(f"regression {case_id} contains placeholder: {path}")
-        for path in sensitive_paths(case.get("request")):
-            errors.append(f"regression {case_id} contains sensitive value: {path}")
 
         trace = case.get("fixture_trace")
         policy = str(case.get("fixture_policy") or "").strip()
@@ -1777,8 +1787,7 @@ def validate_zero_traffic_failures(run_dir: Path, context: dict) -> list[str]:
 
 _BINDING_LOG_DECISIONS = {"bound", "absent", "no_traffic", "sensitive_withheld", "unverified"}
 _SENSITIVE_BINDING_FIELD = re.compile(
-    r"phone|mobile|idcard|id_card|token|authorization|cookie|password|passwd|secret|"
-    r"^conv$|^attribution$",
+    r"password|passwd|database_uri|database_url|private[_-]?key",
     re.IGNORECASE,
 )
 

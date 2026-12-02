@@ -967,24 +967,13 @@ function isSensitiveEvidenceKey(key: string): boolean {
 }
 
 function redactSecrets(value: any): any {
-  if (Array.isArray(value)) return value.map(redactSecrets);
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        isSensitiveEvidenceKey(key) ? "***" : redactSecrets(item),
-      ]),
-    );
-  }
+  // 测试环境用例证据保留完整请求和响应，不把 featToken / token / phone 写成 ***。
+  void isSensitiveEvidenceKey;
   return value;
 }
 
 function redactUrl(value: string): string {
-  const parsed = new URL(value);
-  for (const key of Array.from(parsed.searchParams.keys())) {
-    if (isSensitiveEvidenceKey(key)) parsed.searchParams.set(key, "***");
-  }
-  return parsed.toString();
+  return value;
 }
 '''
     text = _required_single_replace(

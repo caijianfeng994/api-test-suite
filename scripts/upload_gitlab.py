@@ -561,7 +561,7 @@ def validate_staging(staging_dir: Path) -> list[str]:
         *(staging_dir / name for name in SCRIPT_FILES),
         staging_dir / "README.md",
     ]:
-        if not path.is_file():
+        if not path.is_file() or path.name in validator._CASE_VALUE_FILES:
             continue
         relative = str(path.relative_to(staging_dir))
         try:

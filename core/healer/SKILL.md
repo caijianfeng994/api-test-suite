@@ -26,6 +26,8 @@ description: Use when api-test-suite execution has framework, fixture, request-c
 
 业务码提示「已作废 / 已使用 / 已绑定 / 已处理 / 请勿重复领取」等**状态类**失败：按同文档「创建补数给下游写接口」换**独立新种子**（`functional` 与 `side_effect` 分开），并遵守 `reference/fixture-discriminator-fields.md` 下游约束；禁止把成功断言改宽来吞脏数据。
 
+地址创建或更新返回 HTTP 409，且 `reason` / `message` 为「操作太频繁啦，请明天再操作，如有疑问可联系客服」：这是当日写限流，分类 `FIXTURE`。期望成功的用例按 `web_cli/ops-ass/reference/redis-special-scenario.md`「地址写限流清缓存」清该用户缓存后重跑。禁止把这条 409 记成 `passed`。用例预期就是这句限流文案时不要清，保留实测。
+
 负向缺 path 因「路径参数未提供」或 validate 报 `path_params` placeholder：按 `reference/regression-case-semantics.md` 用去掉 `{param}` 的 path + 空 `path_params`，勿填空字符串。
 
 结构化 4xx 带 `errcode`/`errmsg` 却被判失败：确认执行工程已按 `generate_playwright_project.py` 识别该信封；缺则重生 execution 工程，勿改业务预期凑过。

@@ -12,19 +12,6 @@ from pathlib import Path
 from typing import Any
 
 
-SENSITIVE_KEYS = {
-    "authorization",
-    "token",
-    "access_token",
-    "refresh_token",
-    "password",
-    "phone",
-    "mobile",
-    "id_card",
-    "idcard",
-}
-
-
 def load_cases(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, list):
@@ -38,16 +25,13 @@ def load_cases(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
 
 
 def mask_value(key: str, value: Any) -> Any:
-    if key.lower() in SENSITIVE_KEYS:
-        return "***"
+    """测试环境用例表格保留完整参数，不因键名含 token / phone 而打码。"""
+    del key
     if isinstance(value, dict):
         return {k: mask_value(k, v) for k, v in value.items()}
     if isinstance(value, list):
-        return [mask_value(key, item) for item in value]
+        return [mask_value("", item) for item in value]
     return value
-
-
-PHONE_LOOKALIKE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
 
 
 def summarize(value: Any, limit: int = 80) -> str:
@@ -60,8 +44,7 @@ def summarize(value: Any, limit: int = 80) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     if len(text) > limit:
         text = text[: limit - 1] + "…"
-    # 截断可能把更长的时间戳切成 11 位，被敏感校验当成手机号。
-    return PHONE_LOOKALIKE.sub("***", text)
+    return text
 
 
 def cell(value: Any) -> str:

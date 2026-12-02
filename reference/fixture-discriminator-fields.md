@@ -46,7 +46,7 @@ YApi/proto 已写：`userScope` = `all` / `user_ids` / `user_layer`；`userLayer
 ```json
 {
   "userScope": "user_ids",
-  "userIds": ["<userId>"],
+  "userIds": ["6aa0ddc5735d640001505629"],
   "userLayer": "all",
   "prevOrderLayer": "all"
 }
@@ -57,7 +57,7 @@ YApi/proto 已写：`userScope` = `all` / `user_ids` / `user_layer`；`userLayer
 ```json
 {
   "userScope": "user_ids",
-  "userIds": ["<userId>"],
+  "userIds": ["6aa0ddc5735d640001505629"],
   "chasePrevOrder": false
 }
 ```

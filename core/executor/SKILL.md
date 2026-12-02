@@ -113,8 +113,7 @@ functional 闭环执行顺序（若字段存在）：
 - case ID
 - endpoint ID
 - target/source 标识
-- method、完整 URL（敏感 query 脱敏为 `***`）
-- 请求 headers / query / path_params / body（敏感字段值必须为 `***`，不得泄露）
+- method、完整 URL、headers、query、path_params、body。测试环境的 token、手机号、featToken、JWT、Cookie 原样保存，不写成 `***`
 - 响应状态、Body、耗时
 - 结构化 authorization 元数据（与生成期 `writeAuthorization` 一致）
 
@@ -132,10 +131,10 @@ python3 .claude/skills/api-test-suite/scripts/regression_promotion.py --run-dir 
 - `regression-cases.json` / `regression-cases.md`：仅 `regression_ready=true` 的已验证回归集
 - `backlog-cases.md`：未通过用例（failed / skipped / not_run）的请求摘要与 blocker
 
-`regression-promotion.json`、`regression-cases.md` 与 `backlog-cases.md` 的请求摘要**只写请求形状，不含取值**；
-完整可执行请求值只保留在受敏感字段环境变量替换保护的 `regression-cases.json`。
+`regression-promotion.json`、`regression-cases.md` 与 `backlog-cases.md` 的请求摘要可以只写请求形状；
+完整可执行请求值保存在 `regression-cases.json` 和 `test-cases.json`，测试环境参数不替换成环境变量。
 
-通常 **执行 `passed` 即进入回归集**：`execution_status=passed` 时设 `regression_ready=true`、`regression_blockers=[]`，并**保留完整请求取值**（query / body / path_params）。缺证据、fixture 追溯不全、占位/敏感明文、期望精度等问题只写入 `promotion_notes`，**不挡晋升**；生成期的 `required_binding_missing:*`、`case_not_executable` 等对已通过用例同样不挡。敏感键写入回归集前改为 `${API_TEST_*}` 引用。
+通常 **执行 `passed` 即进入回归集**：`execution_status=passed` 时设 `regression_ready=true`、`regression_blockers=[]`，并**原样保留完整请求取值**（query / body / path_params，含 token、手机号、featToken）。缺证据、fixture 追溯不全、占位符、期望精度等问题只写入 `promotion_notes`，**不挡晋升**；生成期的 `required_binding_missing:*`、`case_not_executable` 等对已通过用例同样不挡。禁止把测试环境参数改成 `${API_TEST_*}`。
 
 代码核对后状态码和响应格式都一致的 5xx，与其它 `passed` 一样 `regression_ready=true`。failed / skipped / not_run 进入 backlog。
 

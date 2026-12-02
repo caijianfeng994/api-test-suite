@@ -11,16 +11,16 @@
 3. 时间窗固定为 **近 30 天**，写入 `start` / `end`。禁止用 7 天或默认 15 分钟代替。
 4. 查询失败、topic 缺失、超时、日志里没有请求 query/body，都不得当成「该字段线上没有值」。
 
-从命中记录里读请求 query 或 body，只取仍缺的 schema 字段。响应字段、Header `Authorization`、Cookie 不得抄进请求。
+从命中记录里读请求 query、body 或 header，只取仍缺的字段，并原样写入用例。响应字段不要抄进请求。数据库密码和私钥不写入用例。
 
 ## 判定
 
 | 近 30 天结果 | `decision` | 处理 |
 |---|---|---|
-| 请求已记录，该字段有非空值，且不是敏感字段 | `bound` | 回填 `endpoint_bindings`，`sources` 写 `log:<path>#<位置>.<字段>`，重新生成成功路径并执行。不得再留 `required_binding_missing` |
+| 请求已记录，该字段有非空值 | `bound` | 原样回填 `endpoint_bindings` 并写入用例，`sources` 写 `log:<path>#<位置>.<字段>`。token、手机号、featToken 也保存完整值，不改成 `${API_TEST_*}` |
 | 请求已记录，该字段始终缺失或为空 | `absent` | 成功路径按线上请求省略该字段后执行，不得编造值。仍可保留 `required_binding_missing` |
 | path 调用数 `== 0` | `no_traffic` | 没有样本可抄。按 `reference/zero-traffic-ignore.md` 忽略整条接口，不留在跳过或失败里 |
-| 字段是手机号、证件号、token、cookie、password | `sensitive_withheld` | 不抄明文。允许保持缺绑定，或改走已有换票 / 环境变量。证据里不得写原值 |
+| 字段是数据库密码、连接串或私钥 | `sensitive_withheld` | 这类连接密钥不写入用例。业务请求参数（含 token、手机号、featToken）不走这一档 |
 | 查询失败，或日志没有请求 query/body | `unverified` | **不得**记 `required_binding_missing`，也不得把运行标成 `completed` |
 
 `absent` 必须同时满足：`hit_count > 0`、`request_logged=true`、`field_present_count=0`。只看到 status / size、看不到请求内容时，用 `unverified`。

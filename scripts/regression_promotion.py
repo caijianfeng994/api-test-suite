@@ -10,7 +10,7 @@
 `build_promotion_artifacts(run_dir)` 关联 `test-cases.json`、`execution/results.json`、
 `execution/requests/<case-id>.json`，回写全量用例的执行与晋升状态，并落盘
 `regression-promotion.json`、`regression-cases.json` / `.md`、`backlog-cases.md`。
-敏感字段在写入回归集前转为 `${API_TEST_*}` 引用，禁止明文上传。
+测试环境用例的请求参数原样写入回归集，不把 token、手机号、featToken 等换成 `${API_TEST_*}`。
 """
 
 from __future__ import annotations
@@ -144,7 +144,6 @@ def evaluate_case(case: dict, result: dict | None, evidence: dict | None) -> dic
 
     request = case.get("request")
     notes.extend(f"placeholder:{p}" for p in contains_placeholder(request))
-    notes.extend(f"sensitive:{p}" for p in find_sensitive_values(request))
 
     if (
         not _has_traceable_fixture(case.get("fixture_trace"))
@@ -173,30 +172,8 @@ def evaluate_case(case: dict, result: dict | None, evidence: dict | None) -> dic
 
 
 def redact_sensitive_request(request: object) -> object:
-    """把请求里的敏感明文改成 ${API_TEST_*}，保留非敏感参数取值。"""
-    if not isinstance(request, dict):
-        return request
-    out = deepcopy(request)
-
-    def walk(node: object, key_hint: str = "") -> object:
-        if isinstance(node, dict):
-            result: dict = {}
-            for key, value in node.items():
-                child_hint = str(key)
-                if SENSITIVE_KEYS.search(str(key)):
-                    if isinstance(value, str) and re.fullmatch(r"\$\{[^{}]+\}", value.strip()):
-                        result[key] = value
-                    else:
-                        slug = re.sub(r"[^0-9A-Za-z]+", "_", str(key)).strip("_").upper() or "SECRET"
-                        result[key] = f"${{API_TEST_{slug}}}"
-                    continue
-                result[key] = walk(value, child_hint)
-            return result
-        if isinstance(node, list):
-            return [walk(item, key_hint) for item in node]
-        return node
-
-    return walk(out)
+    """测试环境用例保留完整请求参数，不把 token / phone / featToken 换成环境变量引用。"""
+    return deepcopy(request)
 
 
 
@@ -530,7 +507,7 @@ def build_promotion_artifacts(run_dir: str | Path) -> dict:
             # 普通已通过用例直接晋升；代码证据确认的 5xx 产品缺陷在下一分支阻断。
             blockers: list[str] = []
             ready = True
-            # 回归集保留请求取值；敏感键改为 ${ENV}
+            # 测试环境回归集保留完整请求取值，含 token、手机号、featToken。
             if isinstance(case.get("request"), dict):
                 case["request"] = redact_sensitive_request(case["request"])
         elif promotion["execution_status"] == "passed":

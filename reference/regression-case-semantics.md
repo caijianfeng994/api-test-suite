@@ -117,7 +117,7 @@
 ```
 
 不可执行的用例另加 `case_not_executable`。执行后由 `scripts/regression_promotion.py` 判定：
-普通 **`execution_status=passed` → `regression_ready=true`**，并保留完整请求取值（敏感键改为 `${API_TEST_*}`）；
+普通 **`execution_status=passed` → `regression_ready=true`**，并原样保留完整请求取值（含 token、手机号、featToken，不改成 `${API_TEST_*}`）；
 缺证据 / fixture 追溯 / 期望精度等问题只进 `promotion_notes`，不挡晋升。
 代码核对后状态码和响应格式都一致的 5xx 同样 `regression_ready=true`。
 生成阶段不得声称已晋升；未通过（failed / skipped / not_run）进入 backlog。
