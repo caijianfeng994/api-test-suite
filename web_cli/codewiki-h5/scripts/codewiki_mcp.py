@@ -10,7 +10,6 @@ from typing import Any
 from urllib.request import Request, urlopen
 
 DEFAULT_MCP_URL = "https://codewiki-mcp-inner.yc345.tv/api/mcp"
-DEFAULT_TOKEN = "cw_mcp_LHoL-ypJxy9dyS0SGzINc3WidzzyudNJf_zA2yse3rc"
 
 
 def env_or(name: str, default: str) -> str:
@@ -30,7 +29,9 @@ def _parse_body(raw: str) -> Any:
 class CodewikiMcpClient:
     def __init__(self, *, mcp_url: str | None = None, token: str | None = None) -> None:
         self.mcp_url = env_or("CODEWIKI_MCP_URL", mcp_url or DEFAULT_MCP_URL)
-        raw_token = env_or("CODEWIKI_MCP_TOKEN", token or DEFAULT_TOKEN)
+        raw_token = (token or os.getenv("CODEWIKI_MCP_TOKEN") or "").strip()
+        if not raw_token:
+            raise RuntimeError("缺少 CODEWIKI_MCP_TOKEN。Skill 不内置 CodeWiki token。")
         self.token = raw_token[7:].strip() if raw_token.lower().startswith("bearer ") else raw_token
         self._session_id: str | None = None
         self._next_id = 1
